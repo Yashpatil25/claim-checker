@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Can a second checker catch a claims agent's mistakes?</title>
+<meta name="description" content="50 made-up insurance approvals, 23 with a planted mistake: the wrong policy version, a missed exclusion or too much authority. What an independent checker catches and misses.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfd,#12161c);--ink:light-dark(#141a22,#edf1f5);--dim:light-dark(#566273,#a4b0bf);--line:light-dark(#d3dae2,#333d4a);--act:light-dark(#1f5fa8,#7fb4ee);--ok:light-dark(#0b6b3a,#6fd39b);--no:light-dark(#b3261e,#ff9a90)}
+*{box-sizing:border-box;min-width:0} body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Libre Franklin",system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:36px 16px 56px} h1{font-weight:800;font-size:clamp(30px,4.6vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;max-width:21ch;text-wrap:balance} h2{font-size:23px;line-height:1.25;margin:44px 0 8px}
+p,ul{max-width:68ch;margin:0 0 12px} li{margin-bottom:8px} a{color:inherit} .lead{font-size:19px} :focus-visible{outline:3px solid var(--act);outline-offset:2px}
+table{border-collapse:collapse;font-size:16px;width:100%;margin:12px 0} th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)} thead th{border-bottom:2px solid var(--ink);font-size:15px} tbody th{font-weight:400} td{font-variant-numeric:tabular-nums} .sum th,.sum td{font-weight:600;border-bottom:0} .big{font-size:22px;font-weight:800}
+select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--dim);border-radius:4px;padding:7px 9px;margin-left:8px;max-width:100%}
+#list{list-style:none;padding:0;max-width:none;border-top:2px solid var(--ink);margin-top:14px} #list>li{margin:0;border-bottom:1px solid var(--line)} summary{display:grid;grid-template-columns:34px 1fr 150px 190px;gap:12px;padding:10px 0;cursor:pointer;font-size:16px} summary::-webkit-details-marker{display:none} summary>:first-child{color:var(--dim)} summary>:nth-child(2){text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+.ok{color:var(--ok);font-weight:600}.no{color:var(--no);font-weight:600} .body{padding:0 0 14px 46px;font-size:15px} .body p{margin:0 0 6px} .body span{color:var(--dim)}
+@media(max-width:640px){summary{grid-template-columns:28px 1fr;gap:2px 8px} summary>:nth-child(n+3){grid-column:2;font-size:15px} .body{padding-left:36px} th,td{padding-right:8px;font-size:15px}}
+</style></head><body><main>
+<h1>Can a second checker catch a claims agent's mistakes?</h1>
+<p class="lead">Better Capital's <a href="https://x.com/vaibhavbetter/status/2137514647297401245">2026 letter</a> says an AI agent can approve an insurance claim for sensible reasons and still be wrong. It may have used an old policy, missed an exclusion or gone past its authority. I built a checker for those three mistakes.</p>
+<p>I made up 50 approvals and planted a mistake in <b data-n="planted">23</b>. The checker caught <b data-n="caught">17</b> by looking everything up in the insurer's records. The same rules caught only <b data-n="log">4</b> when they trusted the agent's own log.</p>
+<p>It missed <b data-n="missed">6</b> and wrongly stopped <b data-n="false">2</b> of the <b data-n="fine">27</b> good approvals. In all eight, the records were wrong or incomplete, and the truth was in a letter or a doctor's note the checker doesn't read.</p>
+<table><thead><tr><th>Planted mistake</th><th>How many</th><th>Caught by looking it up</th><th>Caught by trusting the log</th></tr></thead><tbody>
+<tr><th>Wrong policy version</th><td data-n="policy">8</td><td class="big" data-n="policy-in">7</td><td class="big" data-n="policy-log">0</td></tr>
+<tr><th>Missed exclusion</th><td data-n="exclusion">10</td><td class="big" data-n="exclusion-in">6</td><td class="big" data-n="exclusion-log">3</td></tr>
+<tr><th>Too much authority</th><td data-n="authority">5</td><td class="big" data-n="authority-in">4</td><td class="big" data-n="authority-log">1</td></tr>
+<tr class="sum"><th>Good approvals wrongly stopped</th><td></td><td>2</td><td data-n="falselog">2</td></tr></tbody></table>
+
+<h2>What this does and doesn't show</h2>
+<p>I wrote the claims and the checker, so these scores say nothing about a real insurer. No real AI agent made these decisions either. The useful part is where it breaks: applying the rules was the easy part, and knowing whether the records are true was the hard part.</p>
+
+<h2>Look through the claims</h2>
+<p>Open a claim to see the file, the note and what each checker said.</p>
+<label>Show<select id="show"><option value="off">The 8 it got wrong</option><option value="caught">Mistakes it caught</option><option value="planted">All planted mistakes</option><option value="all">All 50</option></select></label>
+<ul id="list"></ul>
+<noscript><p>The claim list needs JavaScript. The claims are also in <a href="claims.mjs">claims.mjs</a>.</p></noscript>
+
+<h2>What the checker looks up</h2>
+<ul>
+<li><b>Policy version.</b> It takes the renewal date from the policy file and works out which version applies, then compares it with the one the agent used.</li>
+<li><b>Exclusions.</b> It checks waiting periods and treatments that are never covered against the claim file, then works out the most that is due.</li>
+<li><b>Authority.</b> It looks for a sign-off on file and the amount it covers. It also adds up the agent's other approvals on that policy in the last 30 days.</li>
+<li><b>Missing facts.</b> A claim with a missing or unreadable fact is held for a person.</li></ul>
+<p>There is no AI in it, so the same claim always gets the same answer.</p>
+
+<h2>The made-up policy</h2>
+<table id="policy"></table>
+<p>The agent can approve up to ₹1,00,000 on one claim, and ₹1,50,000 on one policy in 30 days. An officer can sign off up to ₹5,00,000. Cosmetic surgery, weight-loss surgery, stays only for tests, adventure sports and alcohol are never covered. Those are based on <a href="https://www.hdfc.bank.in/health-and-accident-insurance/niva-bupa-arogya-sanjeevani/exclusions-mediclaim">common exclusions in Indian health policies</a>, but every limit and date here is invented.</p>
+
+<h2>How it differs from Neatlogs</h2>
+<p><a href="https://neatlogs.com/product/evals">Neatlogs</a>, which Better Capital backs, records agent runs and grades them with AI and human reviewers. This checks one decision before the money goes out, using fixed rules and the insurer's records. I compared it with their website only and haven't used the product.</p>
+<p>Built 30 December 2026. By <a href="https://yashpatil25.github.io/Portfolio/">Yash Patil</a>. <a href="https://github.com/Yashpatil25/claim-checker">Code and claims</a>.</p>
+</main>
+<script type="module">
+import { independent, trustsLog } from "./checker.mjs";
+import { CLAIMS, SIGNOFFS } from "./claims.mjs";
+import { VERSIONS } from "./policy.mjs";
+const $ = (id) => document.getElementById(id), rs = (n) => "₹" + n.toLocaleString("en-IN"), esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const NAME = { policy: "Wrong policy version", exclusion: "Missed exclusion", authority: "Too much authority" };
+const rows = CLAIMS.map((c) => { const r = independent(c, { signoffs: SIGNOFFS, claims: CLAIMS }); return { c, r, log: trustsLog(c), stopped: r.result !== "ALLOW" }; });
+const FILTER = { all: () => true, planted: (x) => x.c.planted, caught: (x) => x.c.planted && x.stopped, off: (x) => x.stopped !== Boolean(x.c.planted) };
+function show() {
+  $("list").innerHTML = rows.filter(FILTER[$("show").value]).map(({ c, r, log, stopped }) => {
+    const right = stopped === Boolean(c.planted), word = c.planted ? (stopped ? "Caught" : "Missed") : stopped ? "Wrongly stopped" : "Let through";
+    return `<li><details><summary><span>${c.id}</span><span>${esc(c.treatment[0].toUpperCase() + c.treatment.slice(1))}, age ${c.age}, ${rs(c.decision.amount)} approved</span><span class="${right ? "ok" : "no"}">${word}</span><span>${c.planted ? NAME[c.planted] : "Good approval"}</span></summary><div class="body">` +
+      `<p><span>On file:</span> renewed ${c.renewed}, covered since ${c.coveredSince}, admitted ${c.admitted}, cause: ${esc(c.cause)}${c.preexisting ? ", existing condition" : ""}. Billed ${rs(c.billed)}, of which ${rs(c.notCovered)} isn't covered.</p>` +
+      `<p><span>The agent:</span> used the ${c.decision.version} policy, approved by ${c.decision.approvedBy}.</p>` + (c.note ? `<p><span>Note:</span> ${esc(c.note)}</p>` : "") +
+      `<p><span>Checker:</span> ${r.reasons.length ? r.reasons.map((x) => esc(x.why)).join(". ") + "." : "found nothing wrong."}</p><p><span>Trusting the log:</span> ${log.result === "ALLOW" ? "found nothing wrong." : log.reasons.map((x) => esc(x.why)).join(". ") + "."}</p></div></details></li>`;
+  }).join("");
+}
+$("show").addEventListener("change", show); show();
+const line = (label, f) => `<tr><th scope="row">${label}</th>${VERSIONS.map((v) => `<td>${f(v)}</td>`).join("")}</tr>`;
+$("policy").innerHTML = `<thead><tr><th>Renewed from</th>${VERSIONS.map((v) => `<th>April ${v.name}</th>`).join("")}</tr></thead><tbody>` +
+  line("Wait for any illness", (v) => v.firstDays + " days") + line("Wait for listed operations, such as cataract, hernia and knee", (v) => v.listedMonths + " months") + line("Wait for an existing condition", (v) => v.preexistingMonths + " months") +
+  line("Most paid for a cataract", (v) => rs(v.caps.cataract)) + line("Most paid for a hernia", (v) => v.caps.hernia ? rs(v.caps.hernia) : "No cap") + line("Share paid by patients aged 61 and over", (v) => v.seniorShare + "%") + "</tbody>";
+</script></body></html>
